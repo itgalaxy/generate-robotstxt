@@ -75,6 +75,46 @@ Content-signal: search=yes, ai-input=yes, ai-train=no
     ).rejects.toThrow("Option `contentSignal` should be a string");
   });
 
+  it("should throw error if a directive value contains a line break", async () => {
+    const injected = "\nDisallow: /";
+
+    await expect(
+      generateRobotstxt({ policy: [{ userAgent: `*${injected}` }] })
+    ).rejects.toThrow("Option `User-agent` should not contain line breaks");
+    await expect(
+      generateRobotstxt({
+        policy: [{ contentSignal: `search=yes${injected}`, userAgent: "*" }],
+      })
+    ).rejects.toThrow("Option `Content-signal` should not contain line breaks");
+    await expect(
+      generateRobotstxt({
+        policy: [{ cleanParam: `ref\r${injected}`, userAgent: "*" }],
+      })
+    ).rejects.toThrow("Option `Clean-param` should not contain line breaks");
+    await expect(
+      generateRobotstxt({
+        sitemap: `https://example.com/sitemap.xml${injected}`,
+      })
+    ).rejects.toThrow("Option `Sitemap` should not contain line breaks");
+  });
+
+  it("should keep encoding line breaks in `allow` and `disallow` paths", async () => {
+    await expect(
+      generateRobotstxt({
+        policy: [
+          {
+            allow: "/public\nDisallow: /",
+            disallow: "/a\r\nb",
+            userAgent: "*",
+          },
+        ],
+      })
+    ).resolves.toBe(`User-agent: *
+Allow: /public%0ADisallow:%20/
+Disallow: /a%0D%0Ab
+`);
+  });
+
   it("should contain two `policy` item with the `Allow` directive", async () => {
     await expect(
       generateRobotstxt({
