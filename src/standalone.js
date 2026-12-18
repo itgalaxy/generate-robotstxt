@@ -21,6 +21,11 @@ function addLine(name, rule) {
       : rule
     ).toString();
 
+    // A line break would end this directive and start another one (#154).
+    if (/[\r\n]/.test(ruleContent)) {
+      throw new Error(`Option \`${name}\` should not contain line breaks`);
+    }
+
     contents += `${capitaliseFirstLetter(
       name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()
     )}:${ruleContent.length > 0 ? ` ${ruleContent}` : ""}\n`;
